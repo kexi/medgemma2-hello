@@ -4,7 +4,9 @@ const byId = (id) => document.getElementById(id);
 const modelName = "medgemma-2-e4b-it.litertlm";
 const modelUrl = "hf://litert-community/medgemma-2-e4b-it-litert-lm@main/" + modelName;
 const sdkBase = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1";
-let article, results, selected, provenance;
+let article = example;
+let results, selected;
+let provenance = "未解析";
 let engine, conversation;
 let busy = false;
 let cancelled = false;
@@ -40,15 +42,22 @@ function render() {
   byId("source-title").textContent = article.title;
   byId("source-kind").textContent = article === example ? "架空の研究抄録" : "入力した抄録";
   byId("provenance").textContent = provenance;
-  byId("sample").hidden = article === example && provenance === "手作業の見本";
+  const isManualExample = provenance === "手作業の見本";
+  const hasModelResult = provenance === "MedGemma 2 の抽出";
+  byId("sample").hidden = article !== example || hasModelResult;
+  byId("sample").setAttribute("aria-pressed", String(isManualExample));
+  byId("notes-hint").textContent = results
+    ? "付箋を選ぶと原文の該当箇所に印がつきます。"
+    : "「MedGemma 2 で解析」を押すと、ここに結果が表示されます。";
   renderSource();
   byId("notes").replaceChildren();
+  if (!results) return;
   for (const field of fields) {
-    const result = results?.[field.key];
+    const result = results[field.key];
     const button = document.createElement("button");
     button.className = "note";
     button.dataset.key = field.key;
-    button.disabled = result?.status !== "found";
+    button.disabled = result.status !== "found";
     button.setAttribute("aria-pressed", String(selected === field.key));
     button.style.setProperty("--swatch", field.color);
     const letter = document.createElement("span");
@@ -64,7 +73,7 @@ function render() {
     const quote = document.createElement("span");
     quote.className = "note-quote";
     const labels = { missing: "該当する記載を抽出できませんでした", unmatched: "引用が原文と一致しませんでした" };
-    quote.textContent = result?.quote ?? labels[result?.status] ?? "解析後に表示";
+    quote.textContent = result.quote ?? labels[result.status];
     name.append(english);
     detail.append(name, quote);
     button.append(letter, detail);
@@ -73,11 +82,21 @@ function render() {
   }
 }
 
-function showExample() {
-  article = example;
-  results = readQuotes(JSON.stringify(example.quotes), example.body);
-  selected = "P";
-  provenance = "手作業の見本";
+function clearResults() {
+  results = null;
+  selected = null;
+  provenance = "未解析";
+}
+
+function toggleExample() {
+  const isManualExample = provenance === "手作業の見本";
+  if (isManualExample) {
+    clearResults();
+  } else {
+    results = readQuotes(JSON.stringify(example.quotes), example.body);
+    selected = "P";
+    provenance = "手作業の見本";
+  }
   byId("status").textContent = "";
   render();
 }
@@ -91,6 +110,10 @@ async function analyze(model) {
   if (busy) return;
   setBusy(true);
   cancelled = false;
+  if (provenance === "手作業の見本") {
+    clearResults();
+    render();
+  }
   try {
     if (!engine) {
       byId("status").textContent = model instanceof File
@@ -165,7 +188,7 @@ byId("cancel").addEventListener("click", () => {
   byId("cancel").disabled = true;
   conversation?.cancel();
 });
-byId("sample").addEventListener("click", showExample);
+byId("sample").addEventListener("click", toggleExample);
 byId("edit").addEventListener("click", () => {
   byId("input-title").value = article.title;
   byId("input-body").value = article.body;
@@ -182,9 +205,7 @@ byId("editor-form").addEventListener("submit", (event) => {
     return;
   }
   article = { title: byId("input-title").value.trim() || "無題の抄録", body };
-  results = null;
-  selected = null;
-  provenance = "未解析";
+  clearResults();
   byId("status").textContent = "";
   byId("editor").close();
   render();
@@ -192,4 +213,4 @@ byId("editor-form").addEventListener("submit", (event) => {
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => byId(button.dataset.close).close());
 }
-showExample();
+render();

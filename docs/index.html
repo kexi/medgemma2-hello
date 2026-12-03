@@ -31,16 +31,16 @@
           <div class="paper-actions">
             <button id="analyze" class="primary">MedGemma 2 で解析 <span aria-hidden="true">↗</span></button>
             <button id="cancel" class="plain" hidden>解析を中止</button>
-            <button id="sample" class="text-button" hidden>見本に戻す</button>
+            <button id="sample" class="text-button" type="button" aria-pressed="false">手作業の付箋を表示</button>
           </div>
           <p id="status" class="status" role="status"></p>
         </section>
         <aside aria-labelledby="notes-title">
           <div class="section-head notes-head">
             <h2 id="notes-title">PICO の付箋</h2>
-            <span id="provenance" class="label"></span>
+            <span id="provenance" class="label">未解析</span>
           </div>
-          <p class="hint">付箋を選ぶと原文の該当箇所に印がつきます。</p>
+          <p id="notes-hint" class="hint">「MedGemma 2 で解析」を押すと、ここに結果が表示されます。</p>
           <div id="notes"></div>
         </aside>
       </div>

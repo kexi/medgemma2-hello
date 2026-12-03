@@ -25,23 +25,40 @@ try {
   const result = await command("POST", base + "/execute/sync", {
     script: `
       const find = (id) => document.getElementById(id);
+      const isUnanalyzed = () => find("provenance").textContent === "未解析"
+        && find("notes").childElementCount === 0 && !find("source").querySelector("mark");
+      const sample = find("sample");
+      const startsUnanalyzed = isUnanalyzed() && !sample.hidden;
+      sample.click();
+      const showsManualExample = find("provenance").textContent === "手作業の見本"
+        && sample.getAttribute("aria-pressed") === "true";
       const buttons = Array.from(find("notes").querySelectorAll("button"));
       const matched = buttons.every((button) => {
         button.click();
         return find("source").querySelector("mark")?.textContent === button.querySelector(".note-quote").textContent;
       });
+      sample.click();
+      const hidesManualExample = isUnanalyzed() && sample.getAttribute("aria-pressed") === "false";
+      sample.click();
       find("edit").click();
       find("input-body").value = "An abstract without an intervention.";
       find("editor-form").requestSubmit();
-      const cleared = find("provenance").textContent === "未解析" && !find("source").querySelector("mark");
-      find("sample").click();
+      const cleared = isUnanalyzed() && sample.hidden;
       find("analyze").click();
       const setup = find("setup").open && find("hf-token").type === "password";
-      return { count: buttons.length, matched, cleared, setup };
+      return { startsUnanalyzed, showsManualExample, count: buttons.length, matched, hidesManualExample, cleared, setup };
     `,
     args: [],
   });
-  assert.deepEqual(result, { count: 4, matched: true, cleared: true, setup: true });
+  assert.deepEqual(result, {
+    startsUnanalyzed: true,
+    showsManualExample: true,
+    count: 4,
+    matched: true,
+    hidesManualExample: true,
+    cleared: true,
+    setup: true,
+  });
   console.log("Chrome", session.capabilities.browserVersion, process.argv[2], "PICO highlights, editor and Hugging Face setup passed.");
 
   await command("POST", base + "/timeouts", { script: 120000 });
