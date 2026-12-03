@@ -1,0 +1,6 @@
+pre-commit:
+  commands:
+    site:
+      run: just check-site
+    repository:
+      run: just check-repository

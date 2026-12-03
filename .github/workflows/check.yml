@@ -1,0 +1,43 @@
+name: Check reading room
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [pages-build-deployment]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        with:
+          tool_versions: |
+            just 1.59.0
+            actionlint 1.7.12
+            pinact 4.1.0
+            gitleaks 8.30.1
+      - run: just check-site
+      - run: just check-repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Exercise the reading room in Chrome
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/pico-http.log" 2>&1 &
+          chromedriver --port=9515 > "$RUNNER_TEMP/pico-chrome.log" 2>&1 &
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:9515/status > /dev/null
+          node tests/chrome.mjs http://127.0.0.1:8000/
+      - name: Smoke-test the deployed site in Chrome
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_run'
+        run: node tests/chrome.mjs https://kexi.github.io/medgemma2-hello/
