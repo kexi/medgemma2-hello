@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eeeee5">
+    <title>PICO 読解室 | MedGemma 2</title>
+    <link rel="stylesheet" href="./style.css">
+    <script defer src="./pico.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <span><i class="book" aria-hidden="true"></i> 抄読ノート</span>
+      <span class="engine">MedGemma 2 <b>×</b> LiteRT-LM</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1><span lang="en">PICO</span> 読解室</h1>
+        <p>医学論文の抄録に、4つの視点から付箋をつける。</p>
+      </div>
+      <div class="workspace">
+        <section class="paper" aria-labelledby="source-title">
+          <div class="section-head">
+            <span class="label">抄録原文</span>
+            <button id="edit" class="text-button">抄録を編集</button>
+          </div>
+          <p class="source-kind" id="source-kind"></p>
+          <h2 id="source-title"></h2>
+          <div id="source"></div>
+          <div class="paper-actions">
+            <button id="analyze" class="primary">MedGemma 2 で解析 <span aria-hidden="true">↗</span></button>
+            <button id="cancel" class="plain" hidden>解析を中止</button>
+            <button id="sample" class="text-button" hidden>見本に戻す</button>
+          </div>
+          <p id="status" class="status" role="status"></p>
+        </section>
+        <aside aria-labelledby="notes-title">
+          <div class="section-head notes-head">
+            <h2 id="notes-title">PICO の付箋</h2>
+            <span id="provenance" class="label"></span>
+          </div>
+          <p class="hint">付箋を選ぶと原文の該当箇所に印がつきます。</p>
+          <div id="notes"></div>
+        </aside>
+      </div>
+    </main>
+    <footer>抄読・学習用 <span>引用の意味と分類は原文で確認してください。</span></footer>
+    <dialog id="editor" aria-labelledby="edit-title">
+      <form id="editor-form">
+        <h2 id="edit-title">抄録を編集</h2>
+        <label for="input-title">タイトル</label>
+        <input id="input-title" maxlength="180" placeholder="無題の抄録">
+        <label for="input-body">抄録本文 <small>日本語または英語、3,000字まで</small></label>
+        <textarea id="input-body" rows="9" required maxlength="3000"></textarea>
+        <div class="dialog-actions">
+          <button type="button" data-close="editor" class="plain">閉じる</button>
+          <button class="primary">抄録を使用</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">モデルを開く</h2>
+      <p>Hugging Face で利用条件を確認し、MedGemma 2 E4B の標準ファイル（4.69 GB）をダウンロードしてください。</p>
+      <a href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/blob/main/medgemma-2-e4b-it.litertlm" target="_blank" rel="noopener noreferrer">公式モデルを入手 ↗</a>
+      <label for="model">取得した .litertlm ファイル</label>
+      <input id="model" type="file" accept=".litertlm">
+      <p class="hint">解析は Chrome の WebGPU 上で実行します。抄録とモデルファイルは端末内で処理します。</p>
+      <p id="setup-error" role="status"></p>
+      <div class="dialog-actions">
+        <button data-close="setup" class="plain">閉じる</button>
+        <button id="load" class="primary" disabled>読み込んで解析</button>
+      </div>
+    </dialog>
+  </body>
+</html>
