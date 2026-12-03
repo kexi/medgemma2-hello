@@ -68,6 +68,9 @@ dialog small { font-weight: 400; color: var(--muted); }
 dialog input, dialog textarea { display: block; width: 100%; border: 1px solid #8d9b90; background: white; padding: 10px; border-radius: 3px; }
 dialog textarea { resize: vertical; line-height: 1.6; }
 .dialog-actions { justify-content: flex-end; margin-top: 20px; }
+dialog details { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; }
+dialog summary { cursor: pointer; font-size: 13px; color: var(--green); }
+dialog details button { margin-top: 12px; }
 [hidden] { display: none !important; }
 @media (max-width: 740px) {
   .workspace { grid-template-columns: 1fr; }

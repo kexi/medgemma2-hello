@@ -60,16 +60,24 @@
       </form>
     </dialog>
     <dialog id="setup" aria-labelledby="setup-title">
-      <h2 id="setup-title">モデルを開く</h2>
-      <p>Hugging Face で利用条件を確認し、MedGemma 2 E4B の標準ファイル（4.69 GB）をダウンロードしてください。</p>
-      <a href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/blob/main/medgemma-2-e4b-it.litertlm" target="_blank" rel="noopener noreferrer">公式モデルを入手 ↗</a>
-      <label for="model">取得した .litertlm ファイル</label>
-      <input id="model" type="file" accept=".litertlm">
-      <p class="hint">解析は Chrome の WebGPU 上で実行します。抄録とモデルファイルは端末内で処理します。</p>
+      <h2 id="setup-title">MedGemma 2 を読み込む</h2>
+      <p>初回は Chrome が Hugging Face からモデル（4.69 GB）を取得します。公式ページで利用条件に同意したアカウントの読み取り用トークンを入力してください。</p>
+      <p><a href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm" target="_blank" rel="noopener noreferrer">利用条件を確認 ↗</a>　<a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">トークンを管理 ↗</a></p>
+      <form id="download-form">
+        <label for="hf-token">Hugging Face の読み取り用トークン</label>
+        <input id="hf-token" type="password" autocomplete="off" spellcheck="false" placeholder="hf_…" required>
+        <p class="hint">トークンはモデル取得時の認証に使います。抄録の解析は端末内で行います。</p>
+        <button id="download" class="primary">Hugging Face から読み込んで解析</button>
+      </form>
+      <details>
+        <summary>ダウンロード済みのファイルを使う</summary>
+        <label for="model">medgemma-2-e4b-it.litertlm</label>
+        <input id="model" type="file" accept=".litertlm">
+        <button id="load" class="plain" disabled>このファイルで解析</button>
+      </details>
       <p id="setup-error" role="status"></p>
       <div class="dialog-actions">
         <button data-close="setup" class="plain">閉じる</button>
-        <button id="load" class="primary" disabled>読み込んで解析</button>
       </div>
     </dialog>
   </body>

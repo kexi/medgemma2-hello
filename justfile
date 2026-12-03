@@ -10,3 +10,7 @@ serve-site:
 check-site:
     node --check docs/app.js
     node --test tests/pico.test.cjs
+
+# 最新のコミットに含まれる静的ファイルを GitHub Pages に公開する
+publish-site:
+    git subtree push --prefix=docs origin gh-pages

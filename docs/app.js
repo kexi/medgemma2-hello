@@ -2,6 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const modelName = "medgemma-2-e4b-it.litertlm";
+const modelUrl = "hf://litert-community/medgemma-2-e4b-it-litert-lm@main/" + modelName;
 const sdkBase = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1";
 let article, results, selected, provenance;
 let engine, conversation;
@@ -86,18 +87,20 @@ function setBusy(value) {
   for (const id of ["analyze", "edit", "sample"]) byId(id).disabled = value;
 }
 
-async function analyze(file) {
+async function analyze(model) {
   if (busy) return;
   setBusy(true);
   cancelled = false;
   try {
     if (!engine) {
-      byId("status").textContent = "LiteRT-LM を起動し、モデルを GPU に読み込んでいます…";
+      byId("status").textContent = model instanceof File
+        ? "LiteRT-LM を起動し、モデルを GPU に読み込んでいます…"
+        : "Hugging Face のモデルを読み込んでいます。初回は約4.69 GBを取得します。このタブを開いたままお待ちください。";
       const adapter = await navigator.gpu?.requestAdapter();
       if (!adapter) throw new Error("WebGPU を利用できません。Chrome のグラフィック アクセラレーションを確認してください。");
       const { Engine, loadLiteRtLm } = await import(sdkBase + "/+esm");
       await loadLiteRtLm(sdkBase + "/wasm/");
-      engine = await Engine.create({ model: file, mainExecutorSettings: { maxNumTokens: 8192 } });
+      engine = await Engine.create({ model, mainExecutorSettings: { maxNumTokens: 8192 } });
     }
     byId("status").textContent = "MedGemma 2 が抄録から引用を選んでいます…";
     const answer = await extractPico(engine, article.body, (chat) => {
@@ -113,7 +116,10 @@ async function analyze(file) {
     byId("status").textContent = "解析が完了しました。各付箋の引用を原文で確認できます。";
   } catch (error) {
     if (!cancelled) {
-      const message = error instanceof SyntaxError ? "応答を JSON として読めませんでした。" : String(error.message ?? error);
+      let message = String(error.message ?? error).replace(/hf_[a-zA-Z0-9]+/g, "•••");
+      if (error instanceof SyntaxError) message = "応答を JSON として読めませんでした。";
+      const accessDenied = /\b(401|403)\b|unauth|forbidden|gated/i.test(message);
+      if (accessDenied) message = "公式モデルの利用条件への同意と、トークンの gated model 読み取り権限を確認してください。";
       byId("status").textContent = "解析できませんでした。" + message + " 抄録を保ったまま再試行できます。";
     }
     // GPU device loss also invalidates the engine for subsequent requests.
@@ -135,6 +141,15 @@ byId("analyze").addEventListener("click", () => {
   }
   byId("setup").showModal();
 });
+byId("download-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = byId("hf-token");
+  const accessToken = input.value.trim();
+  if (!accessToken) return;
+  byId("setup").close();
+  void analyze({ url: modelUrl, accessToken });
+});
+byId("setup").addEventListener("close", () => { byId("hf-token").value = ""; });
 byId("model").addEventListener("change", () => {
   const file = byId("model").files[0];
   const isStandardBundle = file?.name.replace(/ \(\d+\)(?=\.litertlm$)/, "") === modelName;
