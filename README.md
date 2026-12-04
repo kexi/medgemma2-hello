@@ -14,6 +14,21 @@
 
 付箋に表示する引用は原文と完全一致した文字列だけです。抽出されなかった項目と、モデルが返した引用が原文と一致しなかった項目は個別に表示します。引用が正しい項目に分類されているかは原文で確認してください。
 
+## リンク
+
+| 用途 | URL |
+| --- | --- |
+| 公開サイト（GitHub Pages） | <https://kexi.github.io/medgemma2-hello/> |
+| 使用モデル（LiteRT-LM 形式、利用条件の同意もここ） | <https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm> |
+| モデルファイルの直リンク（`medgemma-2-e4b-it.litertlm`、4.69 GB） | <https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/resolve/main/medgemma-2-e4b-it.litertlm?download=true> |
+| 元モデル（Google 公式） | <https://huggingface.co/google/medgemma-2-E4B-it> |
+| MedGemma 2 コレクション | <https://huggingface.co/collections/google/medgemma-2> |
+| OAuth クライアント情報（Client ID Metadata Document） | <https://kexi.github.io/medgemma2-hello/oauth-client.json> |
+| Hugging Face で許可したアプリの確認・取り消し | <https://huggingface.co/settings/connected-applications> |
+| LiteRT-LM 実装ガイド（Google） | <https://developers.google.com/edge/litert-lm/models/medgemma-2> |
+
+直リンクは、Hugging Face にログインして利用条件に同意したブラウザで開くとダウンロードできます。
+
 ## 起動と検証
 
 `just serve-site` でローカル配信を開始し、Chrome で <http://localhost:8000> を開きます。`just check-site` で抽出結果の検証と JavaScript の構文チェックを実行できます。GitHub Pages は `gh-pages` ブランチのルートから配信します。更新は `main` にコミットした後、`just publish-site` で反映します。
