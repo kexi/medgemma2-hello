@@ -4,7 +4,7 @@
 
 ## 試す
 
-1. Chrome でページを開くと、架空の研究抄録が未解析の状態で表示されます。「手作業の付箋を表示」を押すと操作の見本が出ます。[PICO 読解室を開く](https://kexi.github.io/medgemma2-hello/)
+1. Chrome でページを開くと、架空の研究抄録が未解析の状態で表示されます。解析が完了すると付箋が表示されます。[PICO 読解室を開く](https://kexi.github.io/medgemma2-hello/)
 2. 架空の抄録でそのまま解析を試せます。手元の論文で試す場合は「抄録を編集」で日本語または英語の抄録を入れます。
 3. 「MedGemma 2 で解析」を選びます。初回は Hugging Face にログインし、公式モデルの利用条件に同意してください。[公式モデル](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm)
 4. 読み取り用トークンを入力して「Hugging Face から読み込んで解析」を押します。Chrome がモデル（4.69 GB）を直接取得します。同じタブでは次の抄録にもモデルを再利用できます。[トークンの管理](https://huggingface.co/settings/tokens)

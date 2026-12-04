@@ -42,10 +42,6 @@ function render() {
   byId("source-title").textContent = article.title;
   byId("source-kind").textContent = article === example ? "架空の研究抄録" : "入力した抄録";
   byId("provenance").textContent = provenance;
-  const isManualExample = provenance === "手作業の見本";
-  const hasModelResult = provenance === "MedGemma 2 の抽出";
-  byId("sample").hidden = article !== example || hasModelResult;
-  byId("sample").setAttribute("aria-pressed", String(isManualExample));
   byId("notes-hint").textContent = results
     ? "付箋を選ぶと原文の該当箇所に印がつきます。"
     : "「MedGemma 2 で解析」を押すと、ここに結果が表示されます。";
@@ -88,32 +84,15 @@ function clearResults() {
   provenance = "未解析";
 }
 
-function toggleExample() {
-  const isManualExample = provenance === "手作業の見本";
-  if (isManualExample) {
-    clearResults();
-  } else {
-    results = readQuotes(JSON.stringify(example.quotes), example.body);
-    selected = "P";
-    provenance = "手作業の見本";
-  }
-  byId("status").textContent = "";
-  render();
-}
-
 function setBusy(value) {
   busy = value;
-  for (const id of ["analyze", "edit", "sample"]) byId(id).disabled = value;
+  for (const id of ["analyze", "edit"]) byId(id).disabled = value;
 }
 
 async function analyze(model) {
   if (busy) return;
   setBusy(true);
   cancelled = false;
-  if (provenance === "手作業の見本") {
-    clearResults();
-    render();
-  }
   try {
     if (!engine) {
       byId("status").textContent = model instanceof File
@@ -188,7 +167,6 @@ byId("cancel").addEventListener("click", () => {
   byId("cancel").disabled = true;
   conversation?.cancel();
 });
-byId("sample").addEventListener("click", toggleExample);
 byId("edit").addEventListener("click", () => {
   byId("input-title").value = article.title;
   byId("input-body").value = article.body;

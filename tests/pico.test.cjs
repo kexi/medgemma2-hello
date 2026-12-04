@@ -2,15 +2,22 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readQuotes, extractPico, example } = require("../docs/pico.js");
 
-test("見本のすべての付箋が原文にある", () => {
-  const results = readQuotes(JSON.stringify(example.quotes), example.body);
-  for (const [key, quote] of Object.entries(example.quotes)) {
+const modelQuotes = {
+  P: "歩数を記録する習慣のない成人80人",
+  I: "週に1回アプリで歩数を振り返る群",
+  C: "月に1回アプリで歩数を振り返る群",
+  O: "8週目に週5日以上記録した参加者の割合",
+};
+
+test("原文にある引用を各項目の付箋として返す", () => {
+  const results = readQuotes(JSON.stringify(modelQuotes), example.body);
+  for (const [key, quote] of Object.entries(modelQuotes)) {
     assert.deepEqual(results[key], { status: "found", quote });
   }
 });
 
 test("未抽出、改変された数値、空引用を区別し、不一致の文は返さない", () => {
-  const json = { ...example.quotes, P: "成人800人", C: null, O: " " };
+  const json = { ...modelQuotes, P: "成人800人", C: null, O: " " };
   const results = readQuotes(JSON.stringify(json), example.body);
   assert.deepEqual(results.P, { status: "unmatched" });
   assert.deepEqual(results.C, { status: "missing" });
@@ -39,7 +46,7 @@ test("各抄録を新しい会話で処理し、応答形式のエラー時に�
 });
 
 test("LiteRT-LM のテキスト応答を結合し、原文照合まで実行する", async () => {
-  const json = JSON.stringify(example.quotes);
+  const json = JSON.stringify(modelQuotes);
   const engine = { createConversation: async () => ({
     sendMessage: async () => ({ content: [
       { type: "text", text: json.slice(0, 7) },
@@ -48,5 +55,5 @@ test("LiteRT-LM のテキスト応答を結合し、原文照合まで実行す�
     delete: async () => {},
   }) };
   const results = await extractPico(engine, example.body, () => {});
-  assert.equal(results.O.quote, example.quotes.O);
+  assert.equal(results.O.quote, modelQuotes.O);
 });

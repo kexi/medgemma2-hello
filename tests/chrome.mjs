@@ -22,42 +22,47 @@ const session = await command("POST", "/session", {
 const base = "/session/" + session.sessionId;
 try {
   await command("POST", base + "/url", { url: process.argv[2] });
-  const result = await command("POST", base + "/execute/sync", {
+  const result = await command("POST", base + "/execute/async", {
     script: `
-      const find = (id) => document.getElementById(id);
-      const isUnanalyzed = () => find("provenance").textContent === "未解析"
-        && find("notes").childElementCount === 0 && !find("source").querySelector("mark");
-      const sample = find("sample");
-      const startsUnanalyzed = isUnanalyzed() && !sample.hidden;
-      sample.click();
-      const showsManualExample = find("provenance").textContent === "手作業の見本"
-        && sample.getAttribute("aria-pressed") === "true";
-      const buttons = Array.from(find("notes").querySelectorAll("button"));
-      const matched = buttons.every((button) => {
-        button.click();
-        return find("source").querySelector("mark")?.textContent === button.querySelector(".note-quote").textContent;
-      });
-      sample.click();
-      const hidesManualExample = isUnanalyzed() && sample.getAttribute("aria-pressed") === "false";
-      sample.click();
-      find("edit").click();
-      find("input-body").value = "An abstract without an intervention.";
-      find("editor-form").requestSubmit();
-      const cleared = isUnanalyzed() && sample.hidden;
-      find("analyze").click();
-      const setup = find("setup").open && find("hf-token").type === "password";
-      return { startsUnanalyzed, showsManualExample, count: buttons.length, matched, hidesManualExample, cleared, setup };
+      const done = arguments[arguments.length - 1];
+      (async () => {
+        const find = (id) => document.getElementById(id);
+        const isUnanalyzed = () => find("provenance").textContent === "未解析"
+          && find("notes").childElementCount === 0 && !find("source").querySelector("mark");
+        const startsUnanalyzed = isUnanalyzed() && find("source").textContent.length > 0;
+        const hasNoManualExample = !find("sample") && !Object.hasOwn(example, "quotes");
+        find("analyze").click();
+        const setup = find("setup").open && find("hf-token").type === "password" && isUnanalyzed();
+        find("setup").close();
+
+        const quote = "歩数を記録する習慣のない成人80人";
+        const response = Promise.withResolvers();
+        engine = { createConversation: async () => ({
+          sendMessage: () => response.promise,
+          delete: async () => {},
+        }) };
+        const analyzing = analyze();
+        const noNotesWhileWaiting = isUnanalyzed();
+        response.resolve({ content: JSON.stringify({ P: quote, I: null, C: null, O: null }) });
+        await analyzing;
+        const matched = find("provenance").textContent === "MedGemma 2 の抽出"
+          && find("source").querySelector("mark")?.textContent === quote
+          && find("notes").querySelector(".note-quote")?.textContent === quote;
+        find("edit").click();
+        find("input-body").value = "An abstract without an intervention.";
+        find("editor-form").requestSubmit();
+        return { startsUnanalyzed, hasNoManualExample, setup, noNotesWhileWaiting, matched, cleared: isUnanalyzed() };
+      })().then(done, error => done(String(error)));
     `,
     args: [],
   });
   assert.deepEqual(result, {
     startsUnanalyzed: true,
-    showsManualExample: true,
-    count: 4,
-    matched: true,
-    hidesManualExample: true,
-    cleared: true,
+    hasNoManualExample: true,
     setup: true,
+    noNotesWhileWaiting: true,
+    matched: true,
+    cleared: true,
   });
   console.log("Chrome", session.capabilities.browserVersion, process.argv[2], "PICO highlights, editor and Hugging Face setup passed.");
 
