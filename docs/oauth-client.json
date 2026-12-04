@@ -1,0 +1,14 @@
+{
+  "client_id": "https://kexi.github.io/medgemma2-hello/oauth-client.json",
+  "client_name": "PICO 読解室",
+  "client_uri": "https://kexi.github.io/medgemma2-hello/",
+  "redirect_uris": [
+    "https://kexi.github.io/medgemma2-hello/",
+    "http://localhost:8000/",
+    "http://127.0.0.1:8000/"
+  ],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "openid profile gated-repos"
+}
