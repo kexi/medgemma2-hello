@@ -73,6 +73,17 @@ dialog textarea { resize: vertical; line-height: 1.6; }
 dialog details { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; }
 dialog summary { cursor: pointer; font-size: 13px; color: var(--green); }
 dialog details button { margin-top: 12px; }
+.chat { margin-top: 40px; }
+.chat-log { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow-y: auto; }
+.chat-log li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.7; }
+.chat-log li::before { content: attr(data-role); font: 18px/1.4 var(--serif); color: var(--green); }
+.chat-log li span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-log li[data-role="Q"] span { font-weight: 600; }
+.chat-log li.error span { color: #8a2a1f; }
+#chat-input { display: block; width: 100%; margin-top: 12px; border: 1px solid #8d9b90; background: white; padding: 10px; border-radius: 3px; resize: vertical; line-height: 1.6; }
+#chat-input:disabled { background: #f4f4ee; }
+.chat-actions { display: flex; gap: 10px; margin-top: 8px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
 @media (max-width: 740px) {
   .workspace { grid-template-columns: 1fr; }

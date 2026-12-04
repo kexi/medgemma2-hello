@@ -9,7 +9,8 @@ serve-site:
 # 抽出結果とブラウザーで読み込むスクリプトを検証する
 check-site:
     node --check docs/app.js
-    node --test tests/pico.test.cjs
+    node --check docs/chat.js
+    node --test tests/pico.test.cjs tests/chat.test.cjs
 
 # フックと CI で共通の書式・機密情報・ワークフロー検査を実行する
 check-repository:

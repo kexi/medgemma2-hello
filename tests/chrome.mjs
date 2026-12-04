@@ -48,10 +48,26 @@ try {
         const matched = find("provenance").textContent === "MedGemma 2 の抽出"
           && find("source").querySelector("mark")?.textContent === quote
           && find("notes").querySelector(".note-quote")?.textContent === quote;
+        const chatConversation = () => ({
+          sendMessageStreaming: () => new ReadableStream({ start(controller) {
+            controller.enqueue({ content: "継続率を" });
+            controller.enqueue({ content: [{ type: "text", text: "比べています。" }] });
+            controller.close();
+          } }),
+          delete: async () => {},
+        });
+        engine = { createConversation: async () => chatConversation() };
+        find("chat-input").value = "何を比べた？";
+        find("chat-input").dispatchEvent(new Event("input"));
+        const canAsk = !find("chat-send").disabled;
+        await askQuestion("何を比べた？");
+        const chatted = canAsk && [...find("chat-log").querySelectorAll("li span")].map((span) => span.textContent).join("|")
+          === "何を比べた？|継続率を比べています。";
         find("edit").click();
         find("input-body").value = "An abstract without an intervention.";
         find("editor-form").requestSubmit();
-        return { startsUnanalyzed, hasNoManualExample, setup, noNotesWhileWaiting, matched, cleared: isUnanalyzed() };
+        const chatCleared = find("chat-log").childElementCount === 0;
+        return { startsUnanalyzed, hasNoManualExample, setup, noNotesWhileWaiting, matched, chatted, cleared: isUnanalyzed() && chatCleared };
       })().then(done, error => done(String(error)));
     `,
     args: [],
@@ -62,9 +78,10 @@ try {
     setup: true,
     noNotesWhileWaiting: true,
     matched: true,
+    chatted: true,
     cleared: true,
   });
-  console.log("Chrome", session.capabilities.browserVersion, process.argv[2], "PICO highlights, editor and Hugging Face setup passed.");
+  console.log("Chrome", session.capabilities.browserVersion, process.argv[2], "PICO highlights, chat, editor and Hugging Face setup passed.");
 
   await command("POST", base + "/timeouts", { script: 120000 });
   const sdk = await command("POST", base + "/execute/async", {

@@ -14,6 +14,8 @@ let provenance = "未解析";
 let engine, conversation;
 let busy = false;
 let cancelled = false;
+let abstractChat = null;
+let chatCancelled = false;
 
 function renderSource() {
   const source = byId("source");
@@ -90,7 +92,74 @@ function clearResults() {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["analyze", "edit"]) byId(id).disabled = value;
+  for (const id of ["analyze", "edit", "chat-reset"]) byId(id).disabled = value;
+  updateChatControls();
+}
+
+function updateChatControls() {
+  const isReady = Boolean(engine);
+  const hasQuestion = byId("chat-input").value.trim().length > 0;
+  byId("chat-input").disabled = !isReady;
+  byId("chat-send").disabled = !isReady || busy || !hasQuestion;
+  byId("chat-reset").hidden = byId("chat-log").childElementCount === 0;
+  byId("chat-hint").textContent = isReady
+    ? "抄録の内容について質問できます。回答は抄録だけを根拠にします。"
+    : "「MedGemma 2 で解析」でモデルを読み込むと、この抄録について質問できます。";
+}
+
+async function resetChat() {
+  const previous = abstractChat;
+  abstractChat = null;
+  byId("chat-log").replaceChildren();
+  updateChatControls();
+  try { await previous?.close(); } catch { /* The engine may already be gone. */ }
+}
+
+function appendChatMessage(role, text) {
+  const item = document.createElement("li");
+  item.dataset.role = role;
+  const body = document.createElement("span");
+  body.textContent = text;
+  item.append(body);
+  byId("chat-log").append(item);
+  return item;
+}
+
+async function askQuestion(question) {
+  if (busy || !engine) return;
+  setBusy(true);
+  chatCancelled = false;
+  const log = byId("chat-log");
+  appendChatMessage("Q", question);
+  const answer = appendChatMessage("A", "考えています…");
+  const answerText = answer.querySelector("span");
+  log.setAttribute("aria-busy", "true");
+  log.scrollTop = log.scrollHeight;
+  byId("chat-input").value = "";
+  byId("chat-cancel").hidden = false;
+  byId("chat-cancel").disabled = false;
+  abstractChat ??= createAbstractChat(engine, article.body);
+  try {
+    const text = await abstractChat.ask(question, (partial) => {
+      answerText.textContent = partial;
+      log.scrollTop = log.scrollHeight;
+    });
+    if (!text.trim()) answerText.textContent = "回答が空でした。質問を言い換えてください。";
+  } catch (error) {
+    if (chatCancelled) {
+      const isEmpty = answerText.textContent === "考えています…";
+      answerText.textContent = (isEmpty ? "" : answerText.textContent + "\n") + "（回答を中止しました）";
+    } else {
+      answer.classList.add("error");
+      answerText.textContent = "回答できませんでした。" + String(error.message ?? error)
+        + " 会話が長くなった場合は「会話をリセット」を押してください。";
+    }
+  } finally {
+    log.removeAttribute("aria-busy");
+    byId("chat-cancel").hidden = true;
+    setBusy(false);
+    byId("chat-input").focus();
+  }
 }
 
 function formatGigabytes(bytes) {
@@ -180,6 +249,7 @@ async function analyze(model) {
       byId("status").textContent = "解析できませんでした。" + message + " 抄録を保ったまま再試行できます。";
     }
     // GPU device loss also invalidates the engine for subsequent requests.
+    await resetChat();
     const previous = engine;
     engine = null;
     try { await previous?.delete(); } catch { /* The device may already be gone. */ }
@@ -318,10 +388,31 @@ byId("editor-form").addEventListener("submit", (event) => {
   }
   article = { title: byId("input-title").value.trim() || "無題の抄録", body };
   clearResults();
+  void resetChat();
   byId("status").textContent = "";
   byId("editor").close();
   render();
 });
+byId("chat-input").addEventListener("input", updateChatControls);
+byId("chat-input").addEventListener("keydown", (event) => {
+  // IME composition also ends with Enter, so only an Enter outside composition sends the question.
+  const isSendKey = event.key === "Enter" && !event.shiftKey && !event.isComposing;
+  if (!isSendKey) return;
+  event.preventDefault();
+  byId("chat-form").requestSubmit();
+});
+byId("chat-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const question = byId("chat-input").value.trim();
+  if (!question) return;
+  void askQuestion(question);
+});
+byId("chat-cancel").addEventListener("click", () => {
+  chatCancelled = true;
+  byId("chat-cancel").disabled = true;
+  abstractChat?.cancel();
+});
+byId("chat-reset").addEventListener("click", () => void resetChat());
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => byId(button.dataset.close).close());
 }

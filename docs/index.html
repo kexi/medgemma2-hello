@@ -19,9 +19,10 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="PICO 読解室。医学論文の抄録に、対象・介入・比較・評価項目の4つの視点から付箋をつける。">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="./style.css?v=3">
+    <link rel="stylesheet" href="./style.css?v=4">
     <script defer src="./pico.js?v=2"></script>
-    <script defer src="./app.js?v=3"></script>
+    <script defer src="./chat.js?v=1"></script>
+    <script defer src="./app.js?v=4"></script>
   </head>
   <body>
     <header class="mast">
@@ -56,6 +57,23 @@
           </div>
           <p id="notes-hint" class="hint">「MedGemma 2 で解析」を押すと、ここに結果が表示されます。</p>
           <div id="notes"></div>
+          <section class="chat" aria-labelledby="chat-title">
+            <div class="section-head notes-head">
+              <h2 id="chat-title">抄録について質問</h2>
+              <button id="chat-reset" class="text-button" hidden>会話をリセット</button>
+            </div>
+            <p id="chat-hint" class="hint">「MedGemma 2 で解析」でモデルを読み込むと、この抄録について質問できます。</p>
+            <ol id="chat-log" class="chat-log" role="log" aria-live="polite"></ol>
+            <form id="chat-form">
+              <label for="chat-input" class="visually-hidden">抄録についての質問</label>
+              <textarea id="chat-input" rows="2" maxlength="500" placeholder="例: 主要評価項目の結果は？" disabled></textarea>
+              <div class="chat-actions">
+                <button id="chat-send" class="primary" disabled>質問する</button>
+                <button type="button" id="chat-cancel" class="plain" hidden>回答を中止</button>
+              </div>
+            </form>
+            <p class="hint">回答は抄録だけを根拠にしたモデルの出力です。医療上の判断には使わず、原文で確認してください。</p>
+          </section>
         </aside>
       </div>
     </main>
