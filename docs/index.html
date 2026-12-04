@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eeeee5">
     <title>PICO 読解室 | MedGemma 2</title>
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./style.css?v=3">
     <script defer src="./pico.js?v=2"></script>
-    <script defer src="./app.js?v=2"></script>
+    <script defer src="./app.js?v=3"></script>
   </head>
   <body>
     <header class="mast">
@@ -33,6 +33,7 @@
             <button id="cancel" class="plain" hidden>解析を中止</button>
           </div>
           <p id="status" class="status" role="status"></p>
+          <progress id="progress" max="1" value="0" hidden></progress>
         </section>
         <aside aria-labelledby="notes-title">
           <div class="section-head notes-head">
@@ -60,25 +61,29 @@
     </dialog>
     <dialog id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">MedGemma 2 を読み込む</h2>
-      <p>公式モデルは利用条件への同意が必要な gated model です。Hugging Face にログインしたブラウザでモデル（4.69 GB）を保存し、そのファイルを選ぶとトークンなしで解析できます。</p>
-      <ol class="steps">
-        <li><a href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm" target="_blank" rel="noopener noreferrer">公式ページ ↗</a>で Hugging Face にログインし、利用条件に同意します。</li>
-        <li><a id="model-link" href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/resolve/main/medgemma-2-e4b-it.litertlm?download=true" target="_blank" rel="noopener noreferrer">medgemma-2-e4b-it.litertlm をダウンロード ↗</a>します。</li>
-        <li>保存したファイルを選びます。</li>
-      </ol>
-      <label for="model">medgemma-2-e4b-it.litertlm</label>
-      <input id="model" type="file" accept=".litertlm">
-      <button id="load" class="primary" disabled>このファイルで解析</button>
-      <p id="setup-error" role="status"></p>
+      <p>公式モデルは利用条件への同意が必要な gated model です。初回は<a href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm" target="_blank" rel="noopener noreferrer">公式ページ ↗</a>で Hugging Face にログインし、利用条件に同意してください。</p>
+      <button id="hf-login" class="primary">Hugging Face でログインして解析</button>
+      <p class="hint">ログイン後にこのページへ戻ると、Chrome がモデル（4.69 GB）を直接取得して解析します。許可を求めるのは、同意済みの公開 gated model を読む権限だけです。ログインで得たトークンはこのタブのメモリ内だけで使い、保存しません。</p>
       <details>
-        <summary>トークンでページから直接読み込む</summary>
+        <summary>ダウンロードしたファイルを使う</summary>
+        <ol class="steps">
+          <li><a id="model-link" href="https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm/resolve/main/medgemma-2-e4b-it.litertlm?download=true" target="_blank" rel="noopener noreferrer">medgemma-2-e4b-it.litertlm をダウンロード ↗</a>します。</li>
+          <li>保存したファイルを選びます。</li>
+        </ol>
+        <label for="model">medgemma-2-e4b-it.litertlm</label>
+        <input id="model" type="file" accept=".litertlm">
+        <button id="load" class="plain" disabled>このファイルで解析</button>
+      </details>
+      <details>
+        <summary>トークンを入力して読み込む</summary>
         <form id="download-form">
           <label for="hf-token">Hugging Face の読み取り用トークン</label>
           <input id="hf-token" type="password" autocomplete="off" spellcheck="false" placeholder="hf_…" required>
-          <p class="hint">ページから gated model を取得するにはトークンが必要です。細粒度トークンの場合は、アクセスを許可された公開 gated model の読み取りを有効にしてください。<a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">トークンを管理 ↗</a></p>
+          <p class="hint">細粒度トークンの場合は、アクセスを許可された公開 gated model の読み取りを有効にしてください。<a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">トークンを管理 ↗</a></p>
           <button id="download" class="plain">Hugging Face から読み込んで解析</button>
         </form>
       </details>
+      <p id="setup-error" role="status"></p>
       <div class="dialog-actions">
         <button data-close="setup" class="plain">閉じる</button>
       </div>

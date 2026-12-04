@@ -32,7 +32,7 @@ try {
         const startsUnanalyzed = isUnanalyzed() && find("source").textContent.length > 0;
         const hasNoManualExample = !find("sample") && !Object.hasOwn(example, "quotes");
         find("analyze").click();
-        const setup = find("setup").open && find("hf-token").type === "password" && isUnanalyzed();
+        const setup = find("setup").open && find("hf-login").type === "submit" && find("hf-token").type === "password" && isUnanalyzed();
         find("setup").close();
 
         const quote = "歩数を記録する習慣のない成人80人";

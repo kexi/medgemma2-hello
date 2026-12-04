@@ -49,6 +49,7 @@ mark { background: #fae398; color: inherit; border-bottom: 2px solid #8e632a; }
 .plain { background: transparent; color: var(--green); }
 .status, .hint, footer { color: var(--muted); }
 .status:not(:empty) { margin-top: 12px; }
+#progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: var(--green); }
 .notes-head { border-bottom: 1px solid var(--ink); padding: 7px 0 13px; }
 .notes-head h2, dialog h2 { font: 600 24px var(--serif); }
 .hint { margin: 10px 0 18px; }
@@ -69,7 +70,6 @@ dialog input, dialog textarea { display: block; width: 100%; border: 1px solid #
 dialog textarea { resize: vertical; line-height: 1.6; }
 .dialog-actions { justify-content: flex-end; margin-top: 20px; }
 .steps { margin: 12px 0 0; padding-left: 1.5em; font-size: 14px; line-height: 1.75; }
-#load { margin-top: 12px; }
 dialog details { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; }
 dialog summary { cursor: pointer; font-size: 13px; color: var(--green); }
 dialog details button { margin-top: 12px; }

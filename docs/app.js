@@ -4,6 +4,10 @@ const byId = (id) => document.getElementById(id);
 const modelName = "medgemma-2-e4b-it.litertlm";
 const modelUrl = "hf://litert-community/medgemma-2-e4b-it-litert-lm@main/" + modelName;
 const sdkBase = "https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1";
+// Hugging Face reads this Client ID Metadata Document, so no app has to be registered on the Hub.
+const oauthClientId = "https://kexi.github.io/medgemma2-hello/oauth-client.json";
+const oauthScope = "openid profile gated-repos";
+const oauthStorageKey = "pico-oauth";
 let article = example;
 let results, selected;
 let provenance = "未解析";
@@ -89,6 +93,56 @@ function setBusy(value) {
   for (const id of ["analyze", "edit"]) byId(id).disabled = value;
 }
 
+function formatGigabytes(bytes) {
+  return (bytes / 1e9).toFixed(2);
+}
+
+function showDownloadProgress(loaded, total) {
+  const bar = byId("progress");
+  bar.hidden = false;
+  if (!total) {
+    bar.removeAttribute("value");
+    byId("status").textContent = "Hugging Face からモデルを取得しています… " + formatGigabytes(loaded) + " GB";
+    return;
+  }
+  bar.max = total;
+  bar.value = loaded;
+  const percent = Math.floor((loaded / total) * 100);
+  byId("status").textContent = "Hugging Face からモデルを取得しています… "
+    + formatGigabytes(loaded) + " / " + formatGigabytes(total) + " GB（" + percent + "%）。このタブを開いたままお待ちください。";
+}
+
+// Why not pass the hf:// source to Engine.create: SDK 0.20.1 reports no download progress, so the page
+// downloads the resolved file itself and hands the counted stream to the engine. The SDK's SHA-256 check
+// of a ModelSource is skipped for a stream; the file still comes over HTTPS from the commit-pinned URL.
+async function downloadWithProgress(resolveModel, model) {
+  const { model: resolved } = await resolveModel(model);
+  const source = typeof resolved === "string" ? { url: resolved } : resolved;
+  const response = await fetch(source.url, { headers: { Authorization: "Bearer " + model.accessToken } });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const total = source.size || Number(response.headers.get("Content-Length")) || 0;
+  let loaded = 0;
+  let shownPercent = -1;
+  showDownloadProgress(0, total);
+  const counter = new TransformStream({
+    transform(chunk, controller) {
+      loaded += chunk.byteLength;
+      const percent = total ? Math.floor((loaded / total) * 100) : Math.floor(loaded / 1e8);
+      const hasVisibleChange = percent !== shownPercent;
+      if (hasVisibleChange) {
+        shownPercent = percent;
+        showDownloadProgress(loaded, total);
+      }
+      controller.enqueue(chunk);
+    },
+    flush() {
+      byId("progress").hidden = true;
+      byId("status").textContent = "モデルの取得が完了しました。GPU に読み込んでいます…";
+    },
+  });
+  return response.body.pipeThrough(counter);
+}
+
 async function analyze(model) {
   if (busy) return;
   setBusy(true);
@@ -100,9 +154,10 @@ async function analyze(model) {
         : "Hugging Face のモデルを読み込んでいます。初回は約4.69 GBを取得します。このタブを開いたままお待ちください。";
       const adapter = await navigator.gpu?.requestAdapter();
       if (!adapter) throw new Error("WebGPU を利用できません。Chrome のグラフィック アクセラレーションを確認してください。");
-      const { Engine, loadLiteRtLm } = await import(sdkBase + "/+esm");
+      const { Engine, loadLiteRtLm, resolveModel } = await import(sdkBase + "/+esm");
       await loadLiteRtLm(sdkBase + "/wasm/");
-      engine = await Engine.create({ model, mainExecutorSettings: { maxNumTokens: 8192 } });
+      const input = model instanceof File ? model : await downloadWithProgress(resolveModel, model);
+      engine = await Engine.create({ model: input, mainExecutorSettings: { maxNumTokens: 8192 } });
     }
     byId("status").textContent = "MedGemma 2 が抄録から引用を選んでいます…";
     const answer = await extractPico(engine, article.body, (chat) => {
@@ -121,7 +176,7 @@ async function analyze(model) {
       let message = String(error.message ?? error).replace(/hf_[a-zA-Z0-9]+/g, "•••");
       if (error instanceof SyntaxError) message = "応答を JSON として読めませんでした。";
       const accessDenied = /\b(401|403)\b|unauth|forbidden|gated/i.test(message);
-      if (accessDenied) message = "公式ページでの利用条件への同意と、トークンの gated model 読み取り権限を確認してください。ダウンロードしたファイルを選ぶ方法ならトークンは不要です。";
+      if (accessDenied) message = "公式ページでの利用条件への同意と、トークンの gated model 読み取り権限を確認してください。ダウンロードしたファイルを選んで解析することもできます。";
       byId("status").textContent = "解析できませんでした。" + message + " 抄録を保ったまま再試行できます。";
     }
     // GPU device loss also invalidates the engine for subsequent requests.
@@ -130,9 +185,81 @@ async function analyze(model) {
     try { await previous?.delete(); } catch { /* The device may already be gone. */ }
   } finally {
     if (cancelled) byId("status").textContent = "解析を中止しました。";
+    byId("progress").hidden = true;
     setBusy(false);
     byId("cancel").hidden = true;
   }
+}
+
+function toBase64Url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function randomBase64Url(length) {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(length)));
+}
+
+function oauthRedirectUri() {
+  return location.origin + location.pathname;
+}
+
+async function startHuggingFaceLogin() {
+  const verifier = randomBase64Url(32);
+  const state = randomBase64Url(16);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  // Why not localStorage: the one-time verifier and the abstract only need to survive this tab's redirect.
+  const editedArticle = article === example ? null : article;
+  sessionStorage.setItem(oauthStorageKey, JSON.stringify({ verifier, state, article: editedArticle }));
+  const params = new URLSearchParams({
+    client_id: oauthClientId,
+    redirect_uri: oauthRedirectUri(),
+    response_type: "code",
+    scope: oauthScope,
+    state,
+    code_challenge: toBase64Url(new Uint8Array(digest)),
+    code_challenge_method: "S256",
+  });
+  location.assign("https://huggingface.co/oauth/authorize?" + params);
+}
+
+async function finishHuggingFaceLogin() {
+  const params = new URLSearchParams(location.search);
+  const isCallback = params.has("code") || params.has("error");
+  if (!isCallback) return;
+  history.replaceState(null, "", oauthRedirectUri() + location.hash);
+  const saved = JSON.parse(sessionStorage.getItem(oauthStorageKey) ?? "null");
+  sessionStorage.removeItem(oauthStorageKey);
+  if (saved?.article) {
+    article = saved.article;
+    render();
+  }
+  const isOwnLogin = saved !== null && params.get("state") === saved.state;
+  if (!isOwnLogin) {
+    byId("status").textContent = "ログインを確認できませんでした。「MedGemma 2 で解析」からもう一度ログインしてください。";
+    return;
+  }
+  if (params.has("error")) {
+    byId("status").textContent = "Hugging Face のログインが完了しませんでした。「MedGemma 2 で解析」から再試行できます。";
+    return;
+  }
+  byId("status").textContent = "Hugging Face のログインを確認しています…";
+  const response = await fetch("https://huggingface.co/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: params.get("code"),
+      redirect_uri: oauthRedirectUri(),
+      client_id: oauthClientId,
+      code_verifier: saved.verifier,
+    }),
+  });
+  if (!response.ok) {
+    byId("status").textContent = "Hugging Face のログインを確認できませんでした（" + response.status + "）。「MedGemma 2 で解析」から再試行できます。";
+    return;
+  }
+  const { access_token: accessToken } = await response.json();
+  await analyze({ url: modelUrl, accessToken });
 }
 
 byId("analyze").addEventListener("click", () => {
@@ -152,6 +279,13 @@ byId("download-form").addEventListener("submit", (event) => {
   void analyze({ url: modelUrl, accessToken });
 });
 byId("setup").addEventListener("close", () => { byId("hf-token").value = ""; });
+byId("hf-login").addEventListener("click", () => {
+  byId("hf-login").disabled = true;
+  startHuggingFaceLogin().catch((error) => {
+    byId("hf-login").disabled = false;
+    byId("setup-error").textContent = "ログインを開始できませんでした。" + String(error.message ?? error);
+  });
+});
 byId("model").addEventListener("change", () => {
   const file = byId("model").files[0];
   const isStandardBundle = file?.name.replace(/ \(\d+\)(?=\.litertlm$)/, "") === modelName;
@@ -192,3 +326,6 @@ for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => byId(button.dataset.close).close());
 }
 render();
+finishHuggingFaceLogin().catch((error) => {
+  byId("status").textContent = "Hugging Face のログインを確認できませんでした。" + String(error.message ?? error);
+});
