@@ -32,6 +32,6 @@
 
 ## 起動と検証
 
-`just serve-site` でローカル配信を開始し、Chrome で <http://localhost:8000> を開きます。`just check-site` で抽出結果の検証と JavaScript の構文チェックを実行できます。SNS 共有用の OG 画像 `docs/og.png` は `assets/og-card.html` から作っており、タイトルや説明を変えたら `just render-og-image` で描き直します。GitHub Pages は `gh-pages` ブランチのルートから配信します。更新は `main` にコミットした後、`just publish-site` で反映します。
+`just serve-site` でローカル配信を開始し、Chrome で <http://localhost:8000> を開きます。`just check-site` で抽出結果の検証と JavaScript の構文チェックを実行できます。SNS 共有用の OG 画像 `docs/og.png` は `assets/og-card.html` から作っており、タイトルや説明を変えたら `just render-og-image` で描き直します。`main` に push すると、GitHub Actions がチェックと Chrome での検証を通した `docs/` を GitHub Pages にデプロイし、公開後のサイトも Chrome で検証します。
 
 WebGPU に対応した Chrome と HTTPS または localhost が必要です。Google は共有メモリ機では 12 GB 以上を推奨しています。MedGemma 2 の Web 対応は Early Preview です。[Google の LiteRT-LM 実装ガイド](https://developers.google.com/edge/litert-lm/models/medgemma-2)
