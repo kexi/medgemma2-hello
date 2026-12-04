@@ -18,6 +18,10 @@ check-repository:
     pinact run --check --verify
     gitleaks dir . --redact --no-banner
 
+# SNS 共有用の OG 画像を assets/og-card.html から macOS の Chrome で描き直す
+render-og-image:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --screenshot="$PWD/docs/og.png" "file://$PWD/assets/og-card.html"
+
 # 最新のコミットに含まれる静的ファイルを GitHub Pages に公開する
 publish-site:
     git subtree push --prefix=docs origin gh-pages
