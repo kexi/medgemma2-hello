@@ -121,7 +121,7 @@ async function analyze(model) {
       let message = String(error.message ?? error).replace(/hf_[a-zA-Z0-9]+/g, "•••");
       if (error instanceof SyntaxError) message = "応答を JSON として読めませんでした。";
       const accessDenied = /\b(401|403)\b|unauth|forbidden|gated/i.test(message);
-      if (accessDenied) message = "公式モデルの利用条件への同意と、トークンの gated model 読み取り権限を確認してください。";
+      if (accessDenied) message = "公式ページでの利用条件への同意と、トークンの gated model 読み取り権限を確認してください。ダウンロードしたファイルを選ぶ方法ならトークンは不要です。";
       byId("status").textContent = "解析できませんでした。" + message + " 抄録を保ったまま再試行できます。";
     }
     // GPU device loss also invalidates the engine for subsequent requests.

@@ -6,10 +6,11 @@
 
 1. Chrome でページを開くと、架空の研究抄録が未解析の状態で表示されます。解析が完了すると付箋が表示されます。[PICO 読解室を開く](https://kexi.github.io/medgemma2-hello/)
 2. 架空の抄録でそのまま解析を試せます。手元の論文で試す場合は「抄録を編集」で日本語または英語の抄録を入れます。
-3. 「MedGemma 2 で解析」を選びます。初回は Hugging Face にログインし、公式モデルの利用条件に同意してください。[公式モデル](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm)
-4. 読み取り用トークンを入力して「Hugging Face から読み込んで解析」を押します。Chrome がモデル（4.69 GB）を直接取得します。同じタブでは次の抄録にもモデルを再利用できます。[トークンの管理](https://huggingface.co/settings/tokens)
+3. 「MedGemma 2 で解析」を選びます。公式モデルは gated model なので、初回は Hugging Face にログインし、利用条件に同意してください。[公式モデル](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm)
+4. ダイアログのリンクからモデル（4.69 GB）をダウンロードし、保存した `medgemma-2-e4b-it.litertlm` を選んで「このファイルで解析」を押します。トークンは不要です。同じタブでは次の抄録にもモデルを再利用できます。
+5. ファイルを保存せずにページから直接読み込みたい場合は、「トークンでページから直接読み込む」に読み取り用トークンを入力します。ページ内からの取得は Hugging Face の認証が必要なためです。[トークンの管理](https://huggingface.co/settings/tokens)
 
-本文と推論結果はタブ内で扱います。推論開始時にバージョン固定の LiteRT-LM Web SDK と WASM を jsDelivr から取得します。Hugging Face の認証情報をアプリのストレージに保存する処理はありません。ダウンロード済みの標準ファイル `medgemma-2-e4b-it.litertlm` を使うこともできます。
+本文と推論結果はタブ内で扱います。推論開始時にバージョン固定の LiteRT-LM Web SDK と WASM を jsDelivr から取得します。Hugging Face の認証情報をアプリのストレージに保存する処理はありません。
 
 付箋に表示する引用は原文と完全一致した文字列だけです。抽出されなかった項目と、モデルが返した引用が原文と一致しなかった項目は個別に表示します。引用が正しい項目に分類されているかは原文で確認してください。
 
