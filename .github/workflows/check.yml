@@ -24,19 +24,21 @@ jobs:
             actionlint 1.7.12
             pinact 4.1.0
             gitleaks 8.30.1
+            node 24.22.2
+            pnpm 11.27.0
       - run: just check-site
       - run: just check-repository
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Exercise the reading room in Chrome
         run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/pico-http.log" 2>&1 &
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/pico-http.log" 2>&1 &
           chromedriver --port=9515 > "$RUNNER_TEMP/pico-chrome.log" 2>&1 &
           curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:9515/status > /dev/null
           node tests/chrome.mjs http://127.0.0.1:8000/
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
-          path: docs
+          path: dist
 
   # Why not deploy from the gh-pages branch: every push to main should publish exactly what passed the checks above.
   deploy:

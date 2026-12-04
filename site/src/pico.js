@@ -1,13 +1,11 @@
-"use strict";
-
-const fields = [
+export const fields = [
   { key: "P", name: "対象", english: "Population", color: "#d1e4d6" },
   { key: "I", name: "介入", english: "Intervention", color: "#f3dcb3" },
   { key: "C", name: "比較", english: "Comparison", color: "#d7e4ed" },
   { key: "O", name: "評価項目", english: "Outcome", color: "#e6daea" },
 ];
 
-const example = {
+export const example = {
   title: "歩数を振り返る頻度と、記録の続けやすさ",
   body: [
     "歩数を記録する習慣のない成人80人を対象に、記録を振り返る頻度が継続率に影響するかを調べた。",
@@ -16,7 +14,7 @@ const example = {
   ].join("\n\n"),
 };
 
-function readQuotes(output, source) {
+export function readQuotes(output, source) {
   const json = output.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i, "$1");
   const data = JSON.parse(json);
   const hasAllFields = data && fields.every(({ key }) => Object.hasOwn(data, key));
@@ -39,7 +37,7 @@ const instruction = [
   "Do not paraphrase, give advice, or invent a comparison group.",
 ].join(" ");
 
-async function extractPico(engine, source, onConversation) {
+export async function extractPico(engine, source, onConversation) {
   const chat = await engine.createConversation({
     preface: {
       messages: [{ role: "system", content: instruction }],
@@ -60,5 +58,3 @@ async function extractPico(engine, source, onConversation) {
     await chat.delete();
   }
 }
-
-if (typeof module !== "undefined") module.exports = { readQuotes, extractPico, example };

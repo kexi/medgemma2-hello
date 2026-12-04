@@ -1,6 +1,6 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { chatInstruction, createAbstractChat, ChatCancelledError } = require("../docs/chat.js");
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ChatCancelledError, chatInstruction, createAbstractChat } from "../site/src/chat.js";
 
 // A conversation stand-in: each sent question takes the next turn, which streams its chunks,
 // or stops after the first chunk and fails with "Task cancelled" once cancel() is called.

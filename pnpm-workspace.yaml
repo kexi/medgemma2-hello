@@ -1,0 +1,2 @@
+# Only install package versions published at least one day ago (supply-chain attack mitigation).
+minimumReleaseAge: 1440

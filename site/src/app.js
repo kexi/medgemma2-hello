@@ -1,4 +1,5 @@
-"use strict";
+import { createAbstractChat } from "./chat.js";
+import { example, extractPico, fields } from "./pico.js";
 
 const byId = (id) => document.getElementById(id);
 const modelName = "medgemma-2-e4b-it.litertlm";
@@ -417,6 +418,14 @@ for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => byId(button.dataset.close).close());
 }
 render();
+// Why not keep these as page globals: the bundle is minified, so the Chrome test drives the page through this handle.
+globalThis.picoReadingRoom = {
+  example,
+  sdkBase,
+  analyze,
+  askQuestion,
+  setEngine(value) { engine = value; },
+};
 finishHuggingFaceLogin().catch((error) => {
   byId("status").textContent = "Hugging Face のログインを確認できませんでした。" + String(error.message ?? error);
 });

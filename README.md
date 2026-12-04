@@ -11,7 +11,7 @@
 5. 解析が終わると「抄録について質問」欄が使えます。回答は抄録だけを根拠にし、書かれていないことは書かれていないと答えるよう指示しています。続けて質問すると前の質問と回答を踏まえて答えます。抄録を編集するか「会話をリセット」を押すと会話を最初からやり直します。
 6. ログインを使わない場合は、「ダウンロードしたファイルを使う」からモデルを保存して選ぶか、「トークンを入力して読み込む」に読み取り用トークンを入力します。[トークンの管理](https://huggingface.co/settings/tokens)
 
-本文と推論結果はタブ内で扱います。推論開始時にバージョン固定の LiteRT-LM Web SDK と WASM を jsDelivr から取得します。Hugging Face のログインは PKCE を使い、許可を求めるのは同意済みの公開 gated model を読む権限（`gated-repos`）だけです。OAuth アプリの登録情報は `docs/oauth-client.json`（Client ID Metadata Document）で公開しています。ログイン中の抄録と一回限りの検証値はタブの sessionStorage に一時保存し、戻った時点で削除します。アクセストークンはメモリ内だけで扱い、ストレージには保存しません。
+本文と推論結果はタブ内で扱います。推論開始時にバージョン固定の LiteRT-LM Web SDK と WASM を jsDelivr から取得します。Hugging Face のログインは PKCE を使い、許可を求めるのは同意済みの公開 gated model を読む権限（`gated-repos`）だけです。OAuth アプリの登録情報は `site/oauth-client.json`（Client ID Metadata Document）で公開しています。ログイン中の抄録と一回限りの検証値はタブの sessionStorage に一時保存し、戻った時点で削除します。アクセストークンはメモリ内だけで扱い、ストレージには保存しません。
 
 付箋に表示する引用は原文と完全一致した文字列だけです。抽出されなかった項目と、モデルが返した引用が原文と一致しなかった項目は個別に表示します。引用が正しい項目に分類されているかは原文で確認してください。
 
@@ -32,6 +32,6 @@
 
 ## 起動と検証
 
-`just serve-site` でローカル配信を開始し、Chrome で <http://localhost:8000> を開きます。`just check-site` で抽出結果の検証と JavaScript の構文チェックを実行できます。SNS 共有用の OG 画像 `docs/og.png` は `assets/og-card.html` から作っており、タイトルや説明を変えたら `just render-og-image` で描き直します。`main` に push すると、GitHub Actions がチェックと Chrome での検証を通した `docs/` を GitHub Pages にデプロイし、公開後のサイトも Chrome で検証します。
+ソースは `site/` にあり、JavaScript は `site/src/` の ES モジュールです。`just build-site` で tsdown がバンドル・minify し、静的ファイルとあわせて `dist/` に出力します（Node.js と pnpm が必要です）。`just serve-site` でビルドした `dist/` をローカル配信し、Chrome で <http://localhost:8000> を開きます。`just check-site` で抽出結果とチャットの単体テストとビルドを実行できます。SNS 共有用の OG 画像 `site/og.png` は `assets/og-card.html` から作っており、タイトルや説明を変えたら `just render-og-image` で描き直します。`main` に push すると、GitHub Actions がチェックと Chrome での検証を通した `dist/` を GitHub Pages にデプロイし、公開後のサイトも Chrome で検証します。
 
 WebGPU に対応した Chrome と HTTPS または localhost が必要です。Google は共有メモリ機では 12 GB 以上を推奨しています。MedGemma 2 の Web 対応は Early Preview です。[Google の LiteRT-LM 実装ガイド](https://developers.google.com/edge/litert-lm/models/medgemma-2)

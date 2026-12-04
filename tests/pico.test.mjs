@@ -1,6 +1,6 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { readQuotes, extractPico, example } = require("../docs/pico.js");
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { example, extractPico, readQuotes } from "../site/src/pico.js";
 
 const modelQuotes = {
   P: "歩数を記録する習慣のない成人80人",

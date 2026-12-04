@@ -27,21 +27,22 @@ try {
       const done = arguments[arguments.length - 1];
       (async () => {
         const find = (id) => document.getElementById(id);
+        const room = window.picoReadingRoom;
         const isUnanalyzed = () => find("provenance").textContent === "未解析"
           && find("notes").childElementCount === 0 && !find("source").querySelector("mark");
         const startsUnanalyzed = isUnanalyzed() && find("source").textContent.length > 0;
-        const hasNoManualExample = !find("sample") && !Object.hasOwn(example, "quotes");
+        const hasNoManualExample = !find("sample") && !Object.hasOwn(room.example, "quotes");
         find("analyze").click();
         const setup = find("setup").open && find("hf-login").type === "submit" && find("hf-token").type === "password" && isUnanalyzed();
         find("setup").close();
 
         const quote = "歩数を記録する習慣のない成人80人";
         const response = Promise.withResolvers();
-        engine = { createConversation: async () => ({
+        room.setEngine({ createConversation: async () => ({
           sendMessage: () => response.promise,
           delete: async () => {},
-        }) };
-        const analyzing = analyze();
+        }) });
+        const analyzing = room.analyze();
         const noNotesWhileWaiting = isUnanalyzed();
         response.resolve({ content: JSON.stringify({ P: quote, I: null, C: null, O: null }) });
         await analyzing;
@@ -56,11 +57,11 @@ try {
           } }),
           delete: async () => {},
         });
-        engine = { createConversation: async () => chatConversation() };
+        room.setEngine({ createConversation: async () => chatConversation() });
         find("chat-input").value = "何を比べた？";
         find("chat-input").dispatchEvent(new Event("input"));
         const canAsk = !find("chat-send").disabled;
-        await askQuestion("何を比べた？");
+        await room.askQuestion("何を比べた？");
         const chatted = canAsk && [...find("chat-log").querySelectorAll("li span")].map((span) => span.textContent).join("|")
           === "何を比べた？|継続率を比べています。";
         find("edit").click();
@@ -88,6 +89,7 @@ try {
     script: `
       const done = arguments[arguments.length - 1];
       (async () => {
+        const { sdkBase } = window.picoReadingRoom;
         const { Engine, loadLiteRtLm } = await import(sdkBase + "/+esm");
         await loadLiteRtLm(sdkBase + "/wasm/");
         return typeof Engine.create;

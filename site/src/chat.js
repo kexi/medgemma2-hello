@@ -1,6 +1,4 @@
-"use strict";
-
-function chatInstruction(abstract) {
+export function chatInstruction(abstract) {
   return [
     "You are a journal club assistant. Answer questions about the medical research abstract below.",
     "Base every answer only on the abstract. If the abstract does not state something, say so plainly instead of guessing.",
@@ -11,13 +9,13 @@ function chatInstruction(abstract) {
   ].join("\n");
 }
 
-function readMessageText(message) {
+export function readMessageText(message) {
   const content = message?.content;
   if (typeof content === "string") return content;
   return (content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("");
 }
 
-class ChatCancelledError extends Error {
+export class ChatCancelledError extends Error {
   constructor() {
     super("回答を中止しました。");
     this.name = "ChatCancelledError";
@@ -25,7 +23,7 @@ class ChatCancelledError extends Error {
 }
 
 // Keeps one conversation per abstract so follow-up questions see earlier turns.
-function createAbstractChat(engine, abstract) {
+export function createAbstractChat(engine, abstract) {
   const history = [];
   let conversation = null;
   let isAnswering = false;
@@ -82,8 +80,4 @@ function createAbstractChat(engine, abstract) {
   }
 
   return { ask, cancel, close };
-}
-
-if (typeof module !== "undefined") {
-  module.exports = { chatInstruction, readMessageText, createAbstractChat, ChatCancelledError };
 }
